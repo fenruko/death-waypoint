@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "deathwaypoint",
+	"version": "${version}",
+	"name": "Death Waypoint",
+	"description": "Remembers where you died. Organized /deathwaypoint commands, a live distance-and-direction HUD, and a fully button-driven settings screen (also in Mod Menu).",
+	"authors": [
+		"fenruko"
+	],
+	"contact": {
+		"sources": "https://github.com/fenruko/death-waypoint"
+	},
+	"license": "MIT",
+	"icon": "assets/deathwaypoint/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.fenruko.deathwaypoint.DeathWaypointMod"
+		],
+		"client": [
+			"dev.fenruko.deathwaypoint.client.DeathWaypointClient"
+		],
+		"modmenu": [
+			"dev.fenruko.deathwaypoint.client.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

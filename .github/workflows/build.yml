@@ -1,0 +1,135 @@
+# Build Death Waypoint for Minecraft 26.3 (Fabric), verify it, and compile
+# the release jar as a downloadable artifact.
+name: build
+
+on: [pull_request, push, workflow_dispatch]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: run core tests (unit + fuzz + simulation)
+        run: |
+          set +e
+          ./gradlew modTest > test-output.txt 2>&1
+          rc=$?
+          tail -60 test-output.txt
+          if [ $rc -ne 0 ]; then
+            grep -E "FAIL:|checks:|RESULT|Exception|error:" test-output.txt | head -40 | while IFS= read -r line; do echo "::error title=core-tests::$line"; done
+            exit $rc
+          fi
+
+      - name: build mod jar
+        run: |
+          set +e
+          ./gradlew build --stacktrace > build-output.txt 2>&1
+          rc=$?
+          tail -80 build-output.txt
+          if [ $rc -ne 0 ]; then
+            grep -E "FAILURE|What went wrong|error:|Execution failed|Caused by" build-output.txt | head -30 | while IFS= read -r line; do echo "::error title=build::$line"; done
+            exit $rc
+          fi
+
+      - name: validate jar contents
+        run: python3 scripts/validate_jar.py build/libs
+
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: death-waypoint-26.3
+          path: build/libs/deathwaypoint-*.jar
+          if-no-files-found: error
+
+      - name: publish jar file to this branch (release/)
+        if: github.event_name != 'pull_request'
+        run: |
+          JAR="$(ls build/libs/deathwaypoint-*.jar | grep -v sources | head -1)"
+          echo "publishing $JAR"
+          mkdir -p release
+          cp "$JAR" release/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add release/
+          if git diff --cached --quiet; then
+            echo "jar unchanged, nothing to publish"
+          else
+            git commit -m "Release jar ($(basename "$JAR")) [skip ci]"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+            echo "published to release/ on $GITHUB_REF_NAME"
+          fi
+
+  server-smoke:
+    # Boots a real Minecraft 26.3 dedicated server with the mod installed
+    # (common entrypoint), waits for it to finish loading, then stops it.
+    needs: test-and-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: prepare server run directory
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nserver-port=25599\nmotd=DeathWaypoint smoke test\n' > run/server.properties
+
+      - name: boot dedicated server with the mod loaded
+        run: |
+          set +e
+          timeout 700 ./gradlew runServer > server.log 2>&1 &
+          for i in $(seq 1 110); do
+            if grep -q 'Done (' server.log; then break; fi
+            if ! pgrep -f 'GradleWrapperMain|gradlew' > /dev/null && ! pgrep -f 'runServer' > /dev/null; then
+              # gradle wrapper process naming varies; fall back to log inspection below
+              true
+            fi
+            sleep 5
+          done
+          if ! grep -q 'Done (' server.log; then
+            echo "ERROR: server did not reach Done state"
+            tail -150 server.log
+            pkill -KILL -f java || true
+            exit 1
+          fi
+          if ! grep -q 'deathwaypoint' server.log; then
+            echo "ERROR: deathwaypoint mod not present in server log"
+            tail -150 server.log
+            pkill -KILL -f java || true
+            exit 1
+          fi
+          echo "Dedicated server booted with Death Waypoint loaded."
+          grep -E 'Loading [0-9]+ mods|deathwaypoint|Done \(' server.log | tail -10
+          pkill -TERM -f 'net.minecraft.server.Main' || true
+          sleep 5
+          pkill -KILL -f java || true
+          echo "SERVER_SMOKE_OK"
