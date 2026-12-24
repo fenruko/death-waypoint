@@ -357,7 +357,7 @@ public final class DeathWaypointTests {
 		checkEq(1.0, fromWrong.hudScale, 1e-9, "wrong-type scale default");
 
 		// Enum cycling wraps both ways
-		checkEqObj(Config.HudAnchor.TOP_CENTER, Config.HudAnchor.next(Config.HudAnchor.TOP_LEFT, -1), "anchor cycle wrap back");
+		checkEqObj(Config.HudAnchor.BOTTOM_RIGHT, Config.HudAnchor.next(Config.HudAnchor.TOP_LEFT, -1), "anchor cycle wrap back");
 		checkEqObj(Config.HudAnchor.TOP_LEFT, Config.HudAnchor.next(Config.HudAnchor.BOTTOM_RIGHT, 1), "anchor cycle wrap fwd");
 		checkEqObj(Config.TargetMode.LATEST, Config.TargetMode.next(Config.TargetMode.PINNED, 1), "target cycle wrap");
 
@@ -481,7 +481,7 @@ public final class DeathWaypointTests {
 		// Remove / rename
 		DeathStore ops = new DeathStore();
 		ops.add(deathAt(0, 64, 0, Geo.OVERWORLD, 1), cfg);
-		ops.add(deathAt(10, 64, 0, Geo.OVERWORLD, 2), cfg);
+		ops.add(deathAt(1000, 64, 0, Geo.OVERWORLD, 2), cfg); // far away: no dedupe merge
 		check(ops.renameById(1, "  Home  ").isPresent(), "rename ok");
 		checkEqObj("Home", ops.getById(1).orElseThrow().label(), "rename trims label");
 		check(ops.renameById(99, "x").isEmpty(), "rename missing empty");
@@ -532,7 +532,7 @@ public final class DeathWaypointTests {
 		DeathStore.Page p2 = DeathStore.paginate(many, 2, 8);
 		checkEqObj(3, p2.pageCount(), "page count 17/8");
 		checkEqObj(8, p2.items().size(), "page 2 size");
-		checkEqObj(9L, p2.items().get(0).id() == 0 ? -1 : p2.items().get(0).epochMillis(), "page 2 first item");
+		checkEq(9.0, p2.items().get(0).epochMillis(), 1e-9, "page 2 first item");
 		DeathStore.Page pLast = DeathStore.paginate(many, 99, 8);
 		checkEqObj(3, pLast.page(), "page clamped high");
 		checkEqObj(1, pLast.items().size(), "last page size");
