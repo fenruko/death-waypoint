@@ -8,6 +8,8 @@ jobs:
   test-and-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
@@ -55,6 +57,26 @@ jobs:
           name: death-waypoint-26.3
           path: build/libs/deathwaypoint-*.jar
           if-no-files-found: error
+
+      - name: publish jar file to this branch (release/)
+        if: github.event_name != 'pull_request'
+        run: |
+          JAR="$(ls build/libs/deathwaypoint-*.jar | grep -v sources | head -1)"
+          echo "publishing $JAR"
+          mkdir -p release
+          cp "$JAR" release/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898267+github-actions[bot]@users.noreply.github.com"
+          git add release/
+          if git diff --cached --quiet; then
+            echo "jar unchanged, nothing to publish"
+          else
+            git commit -m "Release jar ($(basename "$JAR")) [skip ci]"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+            echo "published to release/ on $GITHUB_REF_NAME"
+          fi
 
   server-smoke:
     # Boots a real Minecraft 26.3 dedicated server with the mod installed
