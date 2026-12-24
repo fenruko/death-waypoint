@@ -36,7 +36,15 @@ jobs:
           fi
 
       - name: build mod jar
-        run: ./gradlew build --stacktrace
+        run: |
+          set +e
+          ./gradlew build --stacktrace > build-output.txt 2>&1
+          rc=$?
+          tail -80 build-output.txt
+          if [ $rc -ne 0 ]; then
+            grep -E "FAILURE|What went wrong|error:|Execution failed|Caused by" build-output.txt | head -30 | while IFS= read -r line; do echo "::error title=build::$line"; done
+            exit $rc
+          fi
 
       - name: validate jar contents
         run: python3 scripts/validate_jar.py build/libs
