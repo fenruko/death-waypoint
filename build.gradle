@@ -82,6 +82,12 @@ tasks.named('check') {
 	dependsOn 'modTest'
 }
 
+// The real test gate is the dependency-free `modTest` harness above; the
+// standard JUnit `test` task discovers no tests and must not fail the build.
+tasks.named('test') {
+	failOnNoDiscoveredTests = false
+}
+
 // configure the maven publication
 publishing {
 	publications {
