@@ -25,7 +25,15 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: run core tests (unit + fuzz + simulation)
-        run: ./gradlew modTest --stacktrace
+        run: |
+          set +e
+          ./gradlew modTest > test-output.txt 2>&1
+          rc=$?
+          tail -60 test-output.txt
+          if [ $rc -ne 0 ]; then
+            grep -E "FAIL:|checks:|RESULT|Exception|error:" test-output.txt | head -40 | while IFS= read -r line; do echo "::error title=core-tests::$line"; done
+            exit $rc
+          fi
 
       - name: build mod jar
         run: ./gradlew build --stacktrace
