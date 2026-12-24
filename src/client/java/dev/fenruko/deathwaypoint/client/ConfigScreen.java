@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 import dev.fenruko.deathwaypoint.core.ColorPalette;
 import dev.fenruko.deathwaypoint.core.Config;
@@ -139,7 +140,7 @@ public final class ConfigScreen extends Screen {
 	/** Small holder so tab labels can be built inline. */
 	private record MutableCompText(String raw, boolean active) {
 		Component get() {
-			Component c = Component.literal(active ? "[ " + raw + " ]" : raw);
+			MutableComponent c = Component.literal(active ? "[ " + raw + " ]" : raw);
 			return active ? c.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD) : c;
 		}
 	}

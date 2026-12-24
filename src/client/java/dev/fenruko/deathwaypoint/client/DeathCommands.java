@@ -86,9 +86,16 @@ final class DeathCommands {
 				.then(ClientCommands.argument("x", DoubleArgumentType.doubleArg())
 					.then(ClientCommands.argument("y", DoubleArgumentType.doubleArg())
 						.then(ClientCommands.argument("z", DoubleArgumentType.doubleArg())
-							.executes(ctx -> add(ctx.getSource(), null))
+							.executes(ctx -> add(ctx.getSource(),
+								DoubleArgumentType.getDouble(ctx, "x"),
+								DoubleArgumentType.getDouble(ctx, "y"),
+								DoubleArgumentType.getDouble(ctx, "z"), null))
 							.then(ClientCommands.argument("label", StringArgumentType.greedyString())
-								.executes(ctx -> add(ctx.getSource(), StringArgumentType.getString(ctx, "label"))))))))
+								.executes(ctx -> add(ctx.getSource(),
+									DoubleArgumentType.getDouble(ctx, "x"),
+									DoubleArgumentType.getDouble(ctx, "y"),
+									DoubleArgumentType.getDouble(ctx, "z"),
+									StringArgumentType.getString(ctx, "label"))))))))
 			.then(ClientCommands.literal("rename")
 				.then(ClientCommands.argument("id", IntegerArgumentType.integer(1))
 					.then(ClientCommands.argument("label", StringArgumentType.greedyString())
@@ -152,10 +159,17 @@ final class DeathCommands {
 	}
 
 	private static MutableComponent clickable(String text, String command, String hover, ChatFormatting... formats) {
-		return Component.literal(text).setStyle(Style.EMPTY
-			.withColor(formats.length > 0 ? formats[0] : ChatFormatting.WHITE)
+		MutableComponent comp = Component.literal(text).setStyle(Style.EMPTY
 			.withClickEvent(new ClickEvent.RunCommand(command))
 			.withHoverEvent(new HoverEvent.ShowText(Component.literal(hover))));
+		if (formats.length == 0) {
+			comp.withStyle(ChatFormatting.WHITE);
+		} else {
+			for (ChatFormatting format : formats) {
+				comp.withStyle(format);
+			}
+		}
+		return comp;
 	}
 
 	private static void sendCard(FabricClientCommandSource src, DeathPoint point, Ctx ctx) {
@@ -352,15 +366,8 @@ final class DeathCommands {
 		return 1;
 	}
 
-	private static int add(FabricClientCommandSource src, String label) {
+	private static int add(FabricClientCommandSource src, double x, double y, double z, String label) {
 		Ctx ctx = new Ctx(src);
-		com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> brigCtx =
-			((com.mojang.brigadier.context.CommandContext<FabricClientCommandSource>) lastContext.get());
-		// Coordinates are re-read from the live brigadier context via the
-		// thread-local captured in the executing lambda wrapper below.
-		double x = DoubleArgumentType.getDouble(brigCtx, "x");
-		double y = DoubleArgumentType.getDouble(brigCtx, "y");
-		double z = DoubleArgumentType.getDouble(brigCtx, "z");
 		if (!Geo.isFinite(x, y, z)) {
 			src.sendError(Component.literal("Coordinates must be finite numbers.").withStyle(ChatFormatting.RED));
 			return 0;

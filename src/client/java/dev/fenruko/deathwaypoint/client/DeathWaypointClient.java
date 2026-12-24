@@ -1,7 +1,6 @@
 package dev.fenruko.deathwaypoint.client;
 
 import java.nio.file.Path;
-import java.util.Objects;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -11,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -244,7 +243,7 @@ public final class DeathWaypointClient implements ClientModInitializer {
 	 */
 	static String resolveWorldKey(Minecraft mc) {
 		try {
-			IntegratedServer integrated = mc.getSingleplayerServer();
+			MinecraftServer integrated = mc.getSingleplayerServer();
 			if (integrated != null) {
 				Path root = integrated.getWorldPath(LevelResource.ROOT);
 				String folder = root.getFileName() == null ? "world" : root.getFileName().toString();
