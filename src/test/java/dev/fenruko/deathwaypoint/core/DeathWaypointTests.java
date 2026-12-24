@@ -705,7 +705,7 @@ public final class DeathWaypointTests {
 		// Newest-first list: Base(#1), far death(#2), first death(#3)
 		List<DeathPoint> newest = store.newestFirst();
 		checkEqObj("Base", newest.get(0).label(), "sim list newest first");
-		checkEqObj(1000.0, newest.get(1).x(), 1e-9, "sim list middle is far death");
+		checkEq(1000.0, newest.get(1).x(), 1e-9, "sim list middle is far death");
 		checkEqObj(3, store.newestIndexOf(newest.get(2).id()), "sim oldest death is #3");
 
 		// Pin the first death and resolve through every mode
